@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #include "config.h"
@@ -29,6 +30,10 @@ static void start_game(Game *game)
     game->score = 0;
     game->wave = 1;
     swarm_init(&game->swarm, game->wave);
+    for (int i = 0; i < SHIELD_COUNT; i++) {
+        shield_init(&game->shields[i], SHIELD_FIRST_X + i * SHIELD_PITCH_X, SHIELD_Y);
+    }
+    memset(game->ground, 1, sizeof game->ground);
     set_state(game, STATE_PLAYING);
 }
 
@@ -97,6 +102,53 @@ void game_handle_event(Game *game, const SDL_Event *event)
     }
 }
 
+static bool hit_shields(Game *game, const SDL_Rect *rect, bool moving_down)
+{
+    for (int i = 0; i < SHIELD_COUNT; i++) {
+        if (shield_hit(&game->shields[i], rect, moving_down)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Returns true when the bomb met intact ground and cut a gap. */
+static bool hit_ground(Game *game, const SDL_Rect *rect)
+{
+    if (rect->y + rect->h <= GROUND_Y || rect->y >= GROUND_Y + GROUND_H) {
+        return false;
+    }
+    int centre = rect->x + rect->w / 2;
+    if (centre < 0 || centre >= LOGICAL_W || game->ground[centre] == 0) {
+        return false;
+    }
+    for (int x = centre - GROUND_GAP / 2; x <= centre + GROUND_GAP / 2; x++) {
+        if (x >= 0 && x < LOGICAL_W) {
+            game->ground[x] = 0;
+        }
+    }
+    return true;
+}
+
+/* Enemies that come down this far wipe the shield under them. */
+static void crush_shields(Game *game)
+{
+    if (swarm_bottom(&game->swarm) <= SHIELD_Y) {
+        return;
+    }
+    for (int row = 0; row < SWARM_ROWS; row++) {
+        for (int col = 0; col < SWARM_COLS; col++) {
+            SDL_Rect rect;
+            if (!swarm_enemy_rect(&game->swarm, row, col, &rect)) {
+                continue;
+            }
+            for (int i = 0; i < SHIELD_COUNT; i++) {
+                shield_erase(&game->shields[i], &rect);
+            }
+        }
+    }
+}
+
 static void resolve_hits(Game *game)
 {
     for (int i = 0; i < MAX_BULLETS; i++) {
@@ -105,7 +157,9 @@ static void resolve_hits(Game *game)
             continue;
         }
         SDL_Rect rect = bullet_rect(bullet);
-        if (bullet->vy < 0.0f) {
+        if (hit_shields(game, &rect, bullet->vy > 0.0f)) {
+            bullet->active = false;
+        } else if (bullet->vy < 0.0f) {
             int points;
             if (swarm_hit(&game->swarm, &rect, &points)) {
                 bullet->active = false;
@@ -115,7 +169,7 @@ static void resolve_hits(Game *game)
             player_hit(&game->player);
             bullets_clear(&game->bullets);
             return;
-        } else if (rect.y + rect.h >= GROUND_Y) {
+        } else if (hit_ground(game, &rect)) {
             bullet->active = false;
         }
     }
@@ -137,6 +191,7 @@ static void update_playing(Game *game, float dt)
     }
     bullets_update(&game->bullets, dt);
     resolve_hits(game);
+    crush_shields(game);
 
     bool landed = swarm_bottom(&game->swarm) >= PLAYER_Y - PLAYER_GUN_H;
     if (game->player.lives == 0 || landed) {
@@ -166,9 +221,16 @@ void game_update(Game *game, float dt)
 
 static bool render_playing(const Game *game, SDL_Renderer *renderer, Assets *assets)
 {
-    SDL_Rect ground = {0, GROUND_Y, LOGICAL_W, GROUND_H};
-    bool ok = SDL_SetRenderDrawColor(renderer, GROUND_COLOR, 255) == 0 &&
-              SDL_RenderFillRect(renderer, &ground) == 0;
+    bool ok = SDL_SetRenderDrawColor(renderer, GROUND_COLOR, 255) == 0;
+    for (int x = 0; x < LOGICAL_W; x++) {
+        if (game->ground[x] != 0) {
+            SDL_Rect cell = {x, GROUND_Y, 1, GROUND_H};
+            ok = SDL_RenderFillRect(renderer, &cell) == 0 && ok;
+        }
+    }
+    for (int i = 0; i < SHIELD_COUNT; i++) {
+        ok = shield_render(&game->shields[i], renderer) && ok;
+    }
     ok = swarm_render(&game->swarm, renderer) && ok;
     ok = bullets_render(&game->bullets, renderer) && ok;
     ok = player_render(&game->player, renderer) && ok;

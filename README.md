@@ -1,6 +1,6 @@
 # Swarm Shooter (C + SDL2)
 
-A fixed-screen arcade shooter written in C11 with SDL2. Work in progress: this is milestone 3.
+A fixed-screen arcade shooter written in C11 with SDL2. Work in progress: this is milestone 4.
 
 ## Features
 
@@ -17,6 +17,10 @@ A fixed-screen arcade shooter written in C11 with SDL2. Work in progress: this i
 - Points: 15 for the two lower rows, 25 for the second row, 40 for the top row
 - A bonus ship crosses the top now and then for 60, 120 or 180 points
 - Clearing the swarm starts a faster wave that begins lower; score and lives are kept
+- Three shields built from one-pixel cells with 2 hit points each. Shots and bombs both chew
+  ragged holes into them, worn cells turn dark, and later projectiles fly through open holes.
+  Enemies that come down that far wipe the shield cells under them
+- A bomb that reaches the ground line cuts a 3 px gap into it; the next bomb there falls through
 - Game over at zero lives, or when the swarm reaches the ship's row
 - Menu with the controls and a fading start prompt, score, wave and lives on screen during
   play, and a game over screen with the final score
@@ -70,6 +74,8 @@ valgrind --leak-check=full ./build-debug/swarm_shooter
 - `src/player.c`, `src/player.h`: ship position, shot cooldown, lives and the respawn pause
 - `src/bullet.c`, `src/bullet.h`: a fixed pool of 16 projectiles, no `malloc`. Player shots fly
   up and bombs fly down, so the direction tells them apart
+- `src/shield.c`, `src/shield.h`: one shield as a grid of cell hit points, the splash damage
+  and drawing
 - `src/assets.c`, `src/assets.h`: loads the font and owns it, together with every text texture
 - `src/ui.c`, `src/ui.h`: menu, HUD and game over text. `text_draw` is the only function that
   renders text, and it keeps the texture until the string changes

@@ -8,6 +8,7 @@
 #include "bullet.h"
 #include "enemy.h"
 #include "player.h"
+#include "shield.h"
 
 typedef enum {
     STATE_MENU,
@@ -25,6 +26,8 @@ typedef struct {
     Player player;
     BulletPool bullets; /* vy < 0: player shot, vy > 0: bomb */
     Swarm swarm;
+    Shield shields[SHIELD_COUNT];
+    Uint8 ground[LOGICAL_W]; /* 1 intact, 0 gap, one per pixel */
     int score;
     int wave;
 } Game;

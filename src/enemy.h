@@ -26,6 +26,8 @@ bool swarm_update(Swarm *swarm, float dt, float *x, float *y);
 bool swarm_hit(Swarm *swarm, const SDL_Rect *shot, int *points);
 /* Lowest pixel row of a live enemy, 0 for an empty swarm. */
 int swarm_bottom(const Swarm *swarm);
+/* Returns false for a dead enemy. */
+bool swarm_enemy_rect(const Swarm *swarm, int row, int col, SDL_Rect *rect);
 bool swarm_render(const Swarm *swarm, SDL_Renderer *renderer);
 
 #endif

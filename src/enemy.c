@@ -162,6 +162,15 @@ bool swarm_hit(Swarm *swarm, const SDL_Rect *shot, int *points)
     return false;
 }
 
+bool swarm_enemy_rect(const Swarm *swarm, int row, int col, SDL_Rect *rect)
+{
+    if (swarm->hp[row][col] <= 0) {
+        return false;
+    }
+    *rect = enemy_rect(swarm, row, col);
+    return true;
+}
+
 int swarm_bottom(const Swarm *swarm)
 {
     for (int row = SWARM_ROWS - 1; row >= 0; row--) {

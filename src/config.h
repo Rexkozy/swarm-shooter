@@ -74,6 +74,21 @@
 #define GROUND_Y 186
 #define GROUND_H 1
 #define GROUND_COLOR 110, 130, 170
+#define GROUND_GAP 3 /* px a bomb cuts out */
+
+#define SHIELD_COUNT 3
+#define SHIELD_COLS 26 /* one cell is one pixel */
+#define SHIELD_ROWS 9
+#define SHIELD_BEVEL 3 /* cells cut off each corner */
+#define SHIELD_FIRST_X 42
+#define SHIELD_PITCH_X 69
+#define SHIELD_Y 150
+#define SHIELD_CELL_HP 2
+#define SHIELD_SPLASH_HALF_W 3 /* cells each side of the hit */
+#define SHIELD_SPLASH_DEPTH 6
+#define SHIELD_SPLASH_CHANCE 65 /* % of outer cells damaged */
+#define SHIELD_COLOR 70, 200, 180
+#define SHIELD_WORN_COLOR 35, 105, 110
 
 #define FONT_FILE "assets/PressStart2P-Regular.ttf"
 #define FONT_SIZE 8 /* px, the font's native grid */
