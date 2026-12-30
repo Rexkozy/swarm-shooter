@@ -1,0 +1,84 @@
+#ifndef CONFIG_H
+#define CONFIG_H
+
+#define WINDOW_TITLE "Swarm Shooter"
+
+#define LOGICAL_W 248
+#define LOGICAL_H 200
+#define SCALE 4 /* window is 992x800 */
+
+#define TICKS_PER_SECOND 60
+#define TICK_SECONDS (1.0 / TICKS_PER_SECOND)
+#define MAX_FRAME_SECONDS 0.1 /* cap after a stall */
+
+/* Placeholder backgrounds */
+#define MENU_BG_R 0
+#define MENU_BG_G 0
+#define MENU_BG_B 0
+#define PLAY_BG_R 0
+#define PLAY_BG_G 24
+#define PLAY_BG_B 64
+
+#define PLAYER_HULL_W 12
+#define PLAYER_HULL_H 5
+#define PLAYER_GUN_W 2
+#define PLAYER_GUN_H 3
+#define PLAYER_Y 176          /* top of the hull */
+#define PLAYER_SPEED 110.0f   /* px/s */
+#define PLAYER_COOLDOWN 0.4f  /* s between shots */
+#define PLAYER_LIVES 3
+#define PLAYER_RESPAWN 1.5f   /* s pause after a hit */
+#define PLAYER_COLOR 90, 220, 255
+
+#define MAX_BULLETS 16 /* shots and bombs together */
+#define BULLET_W 1
+#define BULLET_LEN 4
+#define BULLET_SPEED 170.0f /* px/s */
+#define BULLET_COLOR 255, 200, 60
+#define BOMB_SPEED 90.0f /* px/s */
+#define BOMB_COLOR 255, 90, 90
+#define BOMB_MIN_GAP 0.6f /* s between bombs */
+#define BOMB_MAX_GAP 1.4f
+
+#define SWARM_ROWS 4
+#define SWARM_COLS 10
+#define ENEMY_BODY_W 10
+#define ENEMY_BODY_H 7
+#define SWARM_PITCH_X 16
+#define SWARM_PITCH_Y 12
+#define SWARM_START_X 20
+#define SWARM_START_Y 28
+#define SWARM_MARGIN 4       /* gap kept to the screen edge */
+#define SWARM_SPEED 18.0f    /* px/s, full swarm, wave 1 */
+#define SWARM_DROP 6         /* px down at each edge */
+#define SWARM_RAGE 2.0f      /* extra speed factor when almost dead */
+#define WAVE_SPEED_UP 0.15f  /* extra speed factor per wave */
+#define WAVE_LOWER 6         /* px lower start per wave */
+#define WAVE_LOWER_MAX 4     /* waves that start lower */
+#define ROW_HP {2, 1, 1, 1}  /* top row first */
+#define ROW_POINTS {40, 25, 15, 15}
+#define ENEMY_TOP_COLOR 230, 90, 220
+#define ENEMY_MID_COLOR 255, 160, 60
+#define ENEMY_LOW_COLOR 150, 230, 90
+#define ENEMY_ARMOUR_COLOR 255, 255, 255
+
+#define BONUS_W 12
+#define BONUS_BODY_H 5
+#define BONUS_Y 16
+#define BONUS_SPEED 70.0f   /* px/s */
+#define BONUS_MIN_GAP 12.0f /* s between bonus ships */
+#define BONUS_MAX_GAP 20.0f
+#define BONUS_POINTS {60, 120, 180}
+#define BONUS_COLOR 255, 240, 120
+
+#define GROUND_Y 186
+#define GROUND_H 1
+#define GROUND_COLOR 110, 130, 170
+
+#define FONT_FILE "assets/PressStart2P-Regular.ttf"
+#define FONT_SIZE 8 /* px, the font's native grid */
+#define TEXT_COLOR 235, 235, 245
+#define TITLE_COLOR 90, 220, 255
+#define PROMPT_FADE 3.0f /* rad/s of the start prompt */
+
+#endif
