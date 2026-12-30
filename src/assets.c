@@ -2,10 +2,7 @@
 
 #include <stdio.h>
 
-#include "config.h"
-
-/* Paths start at the program's folder, not the working directory. */
-static bool build_path(char *out, size_t size, const char *relative)
+bool assets_path(char *out, size_t size, const char *relative)
 {
     char *base = SDL_GetBasePath();
     int n = snprintf(out, size, "%s%s", base != NULL ? base : "", relative);
@@ -16,7 +13,7 @@ static bool build_path(char *out, size_t size, const char *relative)
 bool assets_load(Assets *assets)
 {
     char path[1024];
-    if (!build_path(path, sizeof path, FONT_FILE)) {
+    if (!assets_path(path, sizeof path, FONT_FILE)) {
         fprintf(stderr, "path too long: %s\n", FONT_FILE);
         return false;
     }

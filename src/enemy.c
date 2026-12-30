@@ -20,15 +20,14 @@ static SDL_Rect bonus_rect(const Swarm *swarm)
     return rect;
 }
 
-void swarm_init(Swarm *swarm, int wave)
+void swarm_init(Swarm *swarm, int wave, const int row_hp[SWARM_ROWS], float speed)
 {
-    static const int row_hp[SWARM_ROWS] = ROW_HP;
     int lower = wave - 1 < WAVE_LOWER_MAX ? wave - 1 : WAVE_LOWER_MAX;
 
     swarm->x = SWARM_START_X;
     swarm->y = (float)(SWARM_START_Y + lower * WAVE_LOWER);
     swarm->direction = 1;
-    swarm->speed = SWARM_SPEED * (1.0f + WAVE_SPEED_UP * (float)(wave - 1));
+    swarm->speed = speed * (1.0f + WAVE_SPEED_UP * (float)(wave - 1));
     for (int row = 0; row < SWARM_ROWS; row++) {
         for (int col = 0; col < SWARM_COLS; col++) {
             swarm->hp[row][col] = row_hp[row];
@@ -207,13 +206,15 @@ bool swarm_render(const Swarm *swarm, SDL_Renderer *renderer)
             }
         }
     }
-    /* A white core marks an enemy that takes one more hit. */
+    /* White core: more hits needed. A big core means two more. */
     ok = SDL_SetRenderDrawColor(renderer, ENEMY_ARMOUR_COLOR, 255) == 0 && ok;
     for (int row = 0; row < SWARM_ROWS; row++) {
         for (int col = 0; col < SWARM_COLS; col++) {
             if (swarm->hp[row][col] > 1) {
                 SDL_Rect rect = enemy_rect(swarm, row, col);
-                SDL_Rect core = {rect.x + 3, rect.y + 2, rect.w - 6, rect.h - 4};
+                int inset = swarm->hp[row][col] > 2 ? 1 : 2;
+                SDL_Rect core = {rect.x + inset + 1, rect.y + inset, rect.w - 2 * inset - 2,
+                                 rect.h - 2 * inset};
                 ok = SDL_RenderFillRect(renderer, &core) == 0 && ok;
             }
         }

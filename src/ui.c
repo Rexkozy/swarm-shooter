@@ -43,19 +43,41 @@ static bool text_draw(Assets *assets, SDL_Renderer *renderer, TextId id,
            SDL_RenderCopy(renderer, text->texture, NULL, &target) == 0;
 }
 
-bool ui_draw_menu(Assets *assets, SDL_Renderer *renderer, float time)
+bool ui_draw_menu(Assets *assets, SDL_Renderer *renderer, const MenuView *view,
+                  const HighScores *scores)
 {
+    static const char *const labels[MENU_ROWS] = {"DIFFICULTY", "ENEMY SPEED", "LIVES"};
     SDL_Color title = {TITLE_COLOR, 255};
     SDL_Color plain = {TEXT_COLOR, 255};
     /* Fades between grey and white. */
-    Uint8 level = (Uint8)(175.0f + 80.0f * sinf(time * PROMPT_FADE));
+    Uint8 level = (Uint8)(175.0f + 80.0f * sinf(view->time * PROMPT_FADE));
     SDL_Color prompt = {level, level, level, 255};
+    char string[32];
 
-    bool ok = text_draw(assets, renderer, TEXT_MENU_TITLE, "SWARM SHOOTER", CENTRE, 44, title);
-    ok = text_draw(assets, renderer, TEXT_MENU_MOVE, "LEFT RIGHT  MOVE", CENTRE, 84, plain) && ok;
-    ok = text_draw(assets, renderer, TEXT_MENU_FIRE, "SPACE  FIRE", CENTRE, 98, plain) && ok;
-    ok = text_draw(assets, renderer, TEXT_MENU_QUIT, "ESC  QUIT", CENTRE, 112, plain) && ok;
-    return text_draw(assets, renderer, TEXT_MENU_PROMPT, "PRESS SPACE TO START", CENTRE, 150,
+    bool ok = text_draw(assets, renderer, TEXT_MENU_TITLE, "SWARM SHOOTER", CENTRE, 8, title);
+    ok = text_draw(assets, renderer, TEXT_MENU_HELP_GAME, "LEFT RIGHT MOVE   SPACE FIRE", CENTRE,
+                   26, plain) && ok;
+    ok = text_draw(assets, renderer, TEXT_MENU_HELP_MENU, "UP DOWN SELECT  LEFT RIGHT SET",
+                   CENTRE, 38, plain) && ok;
+
+    for (int row = 0; row < MENU_ROWS; row++) {
+        bool selected = row == view->selected;
+        snprintf(string, sizeof string, "%c %-11s %s", selected ? '>' : ' ', labels[row],
+                 view->values[row]);
+        ok = text_draw(assets, renderer, TEXT_MENU_SETTING + row, string, 44, 60 + row * 12,
+                       selected ? title : plain) && ok;
+    }
+
+    ok = text_draw(assets, renderer, TEXT_MENU_SCORES, "HIGH SCORES", CENTRE, 104, title) && ok;
+    /* Two columns of five. */
+    for (int i = 0; i < scores->count && i < HIGHSCORE_MAX; i++) {
+        int half = HIGHSCORE_MAX / 2;
+        snprintf(string, sizeof string, "%2d %-7s%5d", i + 1, scores->entries[i].name,
+                 scores->entries[i].score);
+        ok = text_draw(assets, renderer, TEXT_MENU_SCORE_ROW + i, string, i < half ? 4 : 128,
+                       118 + (i % half) * 10, plain) && ok;
+    }
+    return text_draw(assets, renderer, TEXT_MENU_PROMPT, "PRESS SPACE TO START", CENTRE, 184,
                      prompt) && ok;
 }
 
@@ -72,14 +94,21 @@ bool ui_draw_hud(Assets *assets, SDL_Renderer *renderer, int score, int lives, i
     return text_draw(assets, renderer, TEXT_HUD_LIVES, string, 4, 190, plain) && ok;
 }
 
-bool ui_draw_game_over(Assets *assets, SDL_Renderer *renderer, int score)
+bool ui_draw_game_over(Assets *assets, SDL_Renderer *renderer, int score, const char *name)
 {
     SDL_Color title = {TITLE_COLOR, 255};
     SDL_Color plain = {TEXT_COLOR, 255};
     char string[32];
 
     snprintf(string, sizeof string, "SCORE %04d", score);
-    bool ok = text_draw(assets, renderer, TEXT_OVER_TITLE, "GAME OVER", CENTRE, 70, title);
-    ok = text_draw(assets, renderer, TEXT_OVER_SCORE, string, CENTRE, 94, plain) && ok;
-    return text_draw(assets, renderer, TEXT_OVER_PROMPT, "PRESS SPACE", CENTRE, 130, plain) && ok;
+    bool ok = text_draw(assets, renderer, TEXT_OVER_TITLE, "GAME OVER", CENTRE, 60, title);
+    ok = text_draw(assets, renderer, TEXT_OVER_SCORE, string, CENTRE, 84, plain) && ok;
+    if (name == NULL) {
+        return text_draw(assets, renderer, TEXT_OVER_PROMPT, "PRESS SPACE", CENTRE, 130, plain) &&
+               ok;
+    }
+    snprintf(string, sizeof string, "NAME %s_", name);
+    ok = text_draw(assets, renderer, TEXT_OVER_NAME, string, CENTRE, 110, title) && ok;
+    return text_draw(assets, renderer, TEXT_OVER_PROMPT, "TYPE, THEN ENTER TO SAVE", CENTRE, 130,
+                     plain) && ok;
 }

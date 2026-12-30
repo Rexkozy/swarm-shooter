@@ -55,7 +55,15 @@
 #define WAVE_SPEED_UP 0.15f  /* extra speed factor per wave */
 #define WAVE_LOWER 6         /* px lower start per wave */
 #define WAVE_LOWER_MAX 4     /* waves that start lower */
-#define ROW_HP {2, 1, 1, 1}  /* top row first */
+/* Enemy lives per row, top row first, for each difficulty. */
+#define ROW_HP_EASY {1, 1, 1, 1}
+#define ROW_HP_NORMAL {2, 1, 1, 1}
+#define ROW_HP_HARD {3, 2, 2, 2}
+#define SPEED_FACTORS {0.7f, 1.0f, 1.4f} /* slow, normal, fast */
+#define MENU_ROWS 3 /* difficulty, speed, lives */
+#define SETTING_DEFAULT 1 /* normal */
+#define MIN_LIVES 1
+#define MAX_LIVES 5
 #define ROW_POINTS {40, 25, 15, 15}
 #define ENEMY_TOP_COLOR 230, 90, 220
 #define ENEMY_MID_COLOR 255, 160, 60
@@ -89,6 +97,12 @@
 #define SHIELD_SPLASH_CHANCE 65 /* % of outer cells damaged */
 #define SHIELD_COLOR 70, 200, 180
 #define SHIELD_WORN_COLOR 35, 105, 110
+
+#define HIGHSCORE_MAX 10
+#define HIGHSCORE_NAME_SIZE 8 /* 7 characters and the NUL */
+#define HIGHSCORE_DEFAULT_NAME "PLAYER"
+#define SCORE_FILE "highscores.txt"
+#define SMOKE_SCORE_FILE "smoke_highscores.txt"
 
 #define FONT_FILE "assets/PressStart2P-Regular.ttf"
 #define FONT_SIZE 8 /* px, the font's native grid */

@@ -7,6 +7,7 @@
 #include "assets.h"
 #include "bullet.h"
 #include "enemy.h"
+#include "highscore.h"
 #include "player.h"
 #include "shield.h"
 
@@ -30,6 +31,15 @@ typedef struct {
     Uint8 ground[LOGICAL_W]; /* 1 intact, 0 gap, one per pixel */
     int score;
     int wave;
+    /* Menu settings: 0 to 2, see SPEED_FACTORS and ROW_HP_*. */
+    int menu_row;
+    int difficulty;
+    int speed;
+    int start_lives;
+    HighScores scores;
+    char score_path[1024];
+    bool entering_name; /* game over, score reached the table */
+    char name[HIGHSCORE_NAME_SIZE];
 } Game;
 
 bool game_init(Game *game, bool smoke);

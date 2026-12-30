@@ -27,7 +27,19 @@ static void push_key(Uint32 type, SDL_Scancode scancode)
 /* Scripted input, repeating every 600 ticks. */
 static void smoke_push_input(int tick)
 {
+    if (tick % 3000 == 2900) { /* rarely, so games reach game over */
+        push_key(SDL_KEYDOWN, SDL_SCANCODE_ESCAPE);
+        push_key(SDL_KEYUP, SDL_SCANCODE_ESCAPE);
+    }
     switch (tick % 600) {
+    case 10:
+        push_key(SDL_KEYDOWN, SDL_SCANCODE_A); /* name entry */
+        push_key(SDL_KEYUP, SDL_SCANCODE_A);
+        break;
+    case 20:
+        push_key(SDL_KEYDOWN, SDL_SCANCODE_RETURN);
+        push_key(SDL_KEYUP, SDL_SCANCODE_RETURN);
+        break;
     case 30:
         push_key(SDL_KEYDOWN, SDL_SCANCODE_SPACE);
         break;
@@ -47,12 +59,6 @@ static void smoke_push_input(int tick)
     case 480:
         push_key(SDL_KEYUP, SDL_SCANCODE_LEFT);
         push_key(SDL_KEYUP, SDL_SCANCODE_SPACE);
-        break;
-    case 560:
-        push_key(SDL_KEYDOWN, SDL_SCANCODE_ESCAPE);
-        break;
-    case 570:
-        push_key(SDL_KEYUP, SDL_SCANCODE_ESCAPE);
         break;
     default:
         break;

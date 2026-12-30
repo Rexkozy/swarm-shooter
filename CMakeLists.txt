@@ -39,6 +39,7 @@ add_executable(swarm_shooter
   src/bullet.c
   src/enemy.c
   src/shield.c
+  src/highscore.c
   src/assets.c
   src/ui.c
 )

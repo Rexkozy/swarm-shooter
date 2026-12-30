@@ -19,7 +19,8 @@ typedef struct {
     float bonus_timer; /* s until the next bonus ship */
 } Swarm;
 
-void swarm_init(Swarm *swarm, int wave);
+/* speed is px/s for a full swarm in wave 1. */
+void swarm_init(Swarm *swarm, int wave, const int row_hp[SWARM_ROWS], float speed);
 /* Returns true when a bomb drops; its position is in x and y. */
 bool swarm_update(Swarm *swarm, float dt, float *x, float *y);
 /* Returns true when the shot hit something. points is 0 unless it died. */
