@@ -55,10 +55,19 @@ bool ui_draw_menu(Assets *assets, SDL_Renderer *renderer, const MenuView *view,
     char string[32];
 
     bool ok = text_draw(assets, renderer, TEXT_MENU_TITLE, "SWARM SHOOTER", CENTRE, 8, title);
-    ok = text_draw(assets, renderer, TEXT_MENU_HELP_GAME, "LEFT RIGHT MOVE   SPACE FIRE", CENTRE,
-                   26, plain) && ok;
-    ok = text_draw(assets, renderer, TEXT_MENU_HELP_MENU, "UP DOWN SELECT  LEFT RIGHT SET",
-                   CENTRE, 38, plain) && ok;
+    /* In the game: keys at y 22, their labels 2 px lower. */
+    ok = assets_draw(assets, renderer, SPRITE_KEY_LEFT, 50, 22, plain) && ok;
+    ok = assets_draw(assets, renderer, SPRITE_KEY_RIGHT, 62, 22, plain) && ok;
+    ok = text_draw(assets, renderer, TEXT_MENU_HELP_MOVE, "MOVE", 77, 24, plain) && ok;
+    ok = assets_draw(assets, renderer, SPRITE_KEY_SPACE, 127, 22, plain) && ok;
+    ok = text_draw(assets, renderer, TEXT_MENU_HELP_FIRE, "FIRE", 162, 24, plain) && ok;
+    /* In this menu. */
+    ok = assets_draw(assets, renderer, SPRITE_KEY_UP, 53, 38, plain) && ok;
+    ok = assets_draw(assets, renderer, SPRITE_KEY_DOWN, 65, 38, plain) && ok;
+    ok = text_draw(assets, renderer, TEXT_MENU_HELP_SELECT, "SELECT", 80, 40, plain) && ok;
+    ok = assets_draw(assets, renderer, SPRITE_KEY_LEFT, 144, 38, plain) && ok;
+    ok = assets_draw(assets, renderer, SPRITE_KEY_RIGHT, 156, 38, plain) && ok;
+    ok = text_draw(assets, renderer, TEXT_MENU_HELP_SET, "SET", 171, 40, plain) && ok;
 
     for (int row = 0; row < MENU_ROWS; row++) {
         bool selected = row == view->selected;
@@ -91,7 +100,12 @@ bool ui_draw_hud(Assets *assets, SDL_Renderer *renderer, int score, int lives, i
     snprintf(string, sizeof string, "WAVE %d", wave);
     ok = text_draw(assets, renderer, TEXT_HUD_WAVE, string, LOGICAL_W - 60, 4, plain) && ok;
     snprintf(string, sizeof string, "LIVES %d", lives);
-    return text_draw(assets, renderer, TEXT_HUD_LIVES, string, 4, 190, plain) && ok;
+    ok = text_draw(assets, renderer, TEXT_HUD_LIVES, string, 4, 190, plain) && ok;
+    SDL_Color ship = {PLAYER_COLOR, 255};
+    for (int i = 0; i < lives; i++) {
+        ok = assets_draw(assets, renderer, SPRITE_PLAYER, 68 + i * 15, 190, ship) && ok;
+    }
+    return ok;
 }
 
 bool ui_draw_game_over(Assets *assets, SDL_Renderer *renderer, int score, const char *name)

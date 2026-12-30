@@ -113,7 +113,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "SDL_RenderSetLogicalSize: %s\n", SDL_GetError());
         goto cleanup;
     }
-    if (!assets_load(&assets) || !game_init(&game, smoke_ticks > 0)) {
+    if (!assets_load(&assets, renderer) || !game_init(&game, smoke_ticks > 0)) {
         goto cleanup;
     }
 

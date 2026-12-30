@@ -1,6 +1,6 @@
 # Swarm Shooter (C + SDL2)
 
-A fixed-screen arcade shooter written in C11 with SDL2. Work in progress: this is milestone 5.
+A fixed-screen arcade shooter written in C11 with SDL2.
 
 ## Features
 
@@ -25,7 +25,10 @@ A fixed-screen arcade shooter written in C11 with SDL2. Work in progress: this i
 - Menu with the controls, three settings, the top 10 scores and a fading start prompt
 - Settings: difficulty (enemy lives: Easy 1 everywhere, Normal 2 in the top row, Hard 3 in the
   top row and 2 elsewhere), enemy speed (Slow, Normal, Fast) and starting lives (1 to 5)
-- Score, wave and lives on screen during play
+- Score, wave and lives on screen during play, with one ship icon per life
+- Pixel-art sprites loaded from PNG files with SDL2_image: three enemy kinds with two animation
+  frames each, the ship, the bonus ship, a burst when an enemy or the ship is destroyed, and
+  key pictures in the menu
 - Game over screen with the final score. A score that reaches the top 10 asks for a name of up
   to 7 letters and digits; an empty name is stored as `PLAYER`
 - High scores are saved in `highscores.txt` next to the program, one `score name` per line. A
@@ -88,7 +91,11 @@ valgrind --leak-check=full ./build-debug/swarm_shooter
 - `src/highscore.c`, `src/highscore.h`: load, insert and save the score table. Plain C file
   I/O with no SDL. Saving writes a temporary file first and renames it, so a failed write
   cannot destroy the old scores
-- `src/assets.c`, `src/assets.h`: loads the font and owns it, together with every text texture
+- `src/assets.c`, `src/assets.h`: loads the sprites and the font and owns them, together with
+  every text texture. Sprites are white and are tinted when drawn, so all colours stay in
+  `config.h`
+- `tools/make_sprites.py`: draws the sprite PNGs from text patterns. Only needed to change the
+  art: `python3 tools/make_sprites.py assets/sprites`
 - `src/ui.c`, `src/ui.h`: menu, HUD and game over text. `text_draw` is the only function that
   renders text, and it keeps the texture until the string changes
 - `src/enemy.c`, `src/enemy.h`: the swarm (one shared position plus a grid of lives), who drops
@@ -98,9 +105,10 @@ The ship, the projectiles and the swarm do not know about each other or about `G
 asks the ship and the swarm whether they fired, puts the projectile into the pool, and checks
 every collision in one place (`resolve_hits`).
 
-The font is copied next to the program on every build and found through `SDL_GetBasePath()`,
+The `assets` folder is copied next to the program on every build and found through `SDL_GetBasePath()`,
 so the game starts from any working directory.
 
 ## Credits
 
 - Font: Press Start 2P, SIL Open Font License (`assets/OFL.txt`)
+- Sprites: drawn for this project by `tools/make_sprites.py`, nothing downloaded

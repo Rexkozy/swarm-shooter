@@ -78,14 +78,15 @@ bool player_overlaps(const Player *player, const SDL_Rect *rect)
     return SDL_HasIntersection(rect, &hull) || SDL_HasIntersection(rect, &gun);
 }
 
-bool player_render(const Player *player, SDL_Renderer *renderer)
+bool player_render(const Player *player, SDL_Renderer *renderer, const Assets *assets)
 {
-    if (player_is_down(player)) {
-        return true;
+    SDL_Color color = {PLAYER_COLOR, 255};
+    int x = hull_x(player);
+    if (!player_is_down(player)) {
+        return assets_draw(assets, renderer, SPRITE_PLAYER, x, PLAYER_Y - PLAYER_GUN_H, color);
     }
-    SDL_Rect hull = hull_rect(player);
-    SDL_Rect gun = gun_rect(player);
-    return SDL_SetRenderDrawColor(renderer, PLAYER_COLOR, 255) == 0 &&
-           SDL_RenderFillRect(renderer, &hull) == 0 &&
-           SDL_RenderFillRect(renderer, &gun) == 0;
+    if (player->respawn > PLAYER_RESPAWN - PLAYER_BOOM_TIME) {
+        return assets_draw(assets, renderer, SPRITE_EXPLOSION, x + 1, PLAYER_Y - 2, color);
+    }
+    return true;
 }

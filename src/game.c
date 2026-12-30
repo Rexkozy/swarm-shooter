@@ -313,9 +313,9 @@ static bool render_playing(const Game *game, SDL_Renderer *renderer, Assets *ass
     for (int i = 0; i < SHIELD_COUNT; i++) {
         ok = shield_render(&game->shields[i], renderer) && ok;
     }
-    ok = swarm_render(&game->swarm, renderer) && ok;
+    ok = swarm_render(&game->swarm, renderer, assets) && ok;
     ok = bullets_render(&game->bullets, renderer) && ok;
-    ok = player_render(&game->player, renderer) && ok;
+    ok = player_render(&game->player, renderer, assets) && ok;
     return ui_draw_hud(assets, renderer, game->score, game->player.lives, game->wave) && ok;
 }
 

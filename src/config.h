@@ -70,6 +70,10 @@
 #define ENEMY_LOW_COLOR 150, 230, 90
 #define ENEMY_ARMOUR_COLOR 255, 255, 255
 
+#define SWARM_FRAME_TIME 0.4f /* s per animation frame */
+#define EXPLOSION_TIME 0.12f  /* s a dead enemy's burst stays */
+#define PLAYER_BOOM_TIME 0.4f /* s the ship's burst stays */
+
 #define BONUS_W 12
 #define BONUS_BODY_H 5
 #define BONUS_Y 16
@@ -104,6 +108,7 @@
 #define SCORE_FILE "highscores.txt"
 #define SMOKE_SCORE_FILE "smoke_highscores.txt"
 
+#define SPRITE_DIR "assets/sprites/"
 #define FONT_FILE "assets/PressStart2P-Regular.ttf"
 #define FONT_SIZE 8 /* px, the font's native grid */
 #define TEXT_COLOR 235, 235, 245
