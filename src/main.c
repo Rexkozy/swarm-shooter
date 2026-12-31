@@ -4,9 +4,11 @@
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
+#include <SDL2/SDL_mixer.h>
 #include <SDL2/SDL_ttf.h>
 
 #include "assets.h"
+#include "audio.h"
 #include "config.h"
 #include "game.h"
 
@@ -77,6 +79,7 @@ int main(int argc, char **argv)
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
     Assets assets = {0};
+    Audio audio = {0};
     Game game = {0};
     game.state = STATE_QUIT;
 
@@ -113,6 +116,12 @@ int main(int argc, char **argv)
         fprintf(stderr, "SDL_RenderSetLogicalSize: %s\n", SDL_GetError());
         goto cleanup;
     }
+    /* Needed for fading particles and stars. */
+    if (SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND) != 0) {
+        fprintf(stderr, "SDL_SetRenderDrawBlendMode: %s\n", SDL_GetError());
+        goto cleanup;
+    }
+    audio_init(&audio); /* a failure only means silence */
     if (!assets_load(&assets, renderer) || !game_init(&game, smoke_ticks > 0)) {
         goto cleanup;
     }
@@ -143,6 +152,8 @@ int main(int argc, char **argv)
             accumulator -= TICK_SECONDS;
             ticks++;
         }
+        audio_play(&audio, game.sounds);
+        game.sounds = 0;
 
         game_render(&game, renderer, &assets);
         SDL_RenderPresent(renderer);
@@ -159,6 +170,7 @@ int main(int argc, char **argv)
 cleanup:
     /* Reverse order. */
     game_destroy(&game);
+    audio_destroy(&audio);
     assets_destroy(&assets); /* before the renderer and TTF_Quit */
     if (renderer != NULL) {
         SDL_DestroyRenderer(renderer);
@@ -170,6 +182,7 @@ cleanup:
         TTF_Quit();
     }
     IMG_Quit();
+    Mix_Quit();
     SDL_Quit();
     return status;
 }

@@ -7,6 +7,7 @@
 #include "assets.h"
 #include "bullet.h"
 #include "enemy.h"
+#include "fx.h"
 #include "highscore.h"
 #include "player.h"
 #include "shield.h"
@@ -38,6 +39,8 @@ typedef struct {
     int start_lives;
     HighScores scores;
     char score_path[1024];
+    Effects fx;
+    unsigned sounds; /* bit per SoundId to start; main clears it */
     bool entering_name; /* game over, score reached the table */
     char name[HIGHSCORE_NAME_SIZE];
 } Game;

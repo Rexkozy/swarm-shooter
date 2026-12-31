@@ -12,13 +12,16 @@ bool assets_path(char *out, size_t size, const char *relative)
     return n > 0 && (size_t)n < size;
 }
 
-static bool load_sprite(Sprite *sprite, SDL_Renderer *renderer, const char *name)
+typedef struct {
+    const char *file;
+    bool smooth; /* detailed art is drawn smaller than its file */
+} SpriteFile;
+
+static bool load_sprite(Sprite *sprite, SDL_Renderer *renderer, const SpriteFile *source)
 {
-    char relative[128];
     char path[1024];
-    snprintf(relative, sizeof relative, "%s%s.png", SPRITE_DIR, name);
-    if (!assets_path(path, sizeof path, relative)) {
-        fprintf(stderr, "path too long: %s\n", relative);
+    if (!assets_path(path, sizeof path, source->file)) {
+        fprintf(stderr, "path too long: %s\n", source->file);
         return false;
     }
     sprite->texture = IMG_LoadTexture(renderer, path);
@@ -26,8 +29,9 @@ static bool load_sprite(Sprite *sprite, SDL_Renderer *renderer, const char *name
         fprintf(stderr, "IMG_LoadTexture: %s\n", IMG_GetError());
         return false;
     }
-    if (SDL_QueryTexture(sprite->texture, NULL, NULL, &sprite->w, &sprite->h) != 0) {
-        fprintf(stderr, "SDL_QueryTexture: %s\n", SDL_GetError());
+    if (SDL_QueryTexture(sprite->texture, NULL, NULL, &sprite->w, &sprite->h) != 0 ||
+        (source->smooth && SDL_SetTextureScaleMode(sprite->texture, SDL_ScaleModeLinear) != 0)) {
+        fprintf(stderr, "%s: %s\n", source->file, SDL_GetError());
         return false;
     }
     return true;
@@ -35,18 +39,26 @@ static bool load_sprite(Sprite *sprite, SDL_Renderer *renderer, const char *name
 
 bool assets_load(Assets *assets, SDL_Renderer *renderer)
 {
-    static const char *const names[SPRITE_COUNT] = {
-        [SPRITE_TOP_0] = "top_0",         [SPRITE_TOP_1] = "top_1",
-        [SPRITE_MID_0] = "mid_0",         [SPRITE_MID_1] = "mid_1",
-        [SPRITE_LOW_0] = "low_0",         [SPRITE_LOW_1] = "low_1",
-        [SPRITE_EXPLOSION] = "explosion", [SPRITE_PLAYER] = "player",
-        [SPRITE_BONUS] = "bonus",         [SPRITE_KEY_LEFT] = "key_left",
-        [SPRITE_KEY_RIGHT] = "key_right", [SPRITE_KEY_UP] = "key_up",
-        [SPRITE_KEY_DOWN] = "key_down",   [SPRITE_KEY_SPACE] = "key_space",
+    static const SpriteFile files[SPRITE_COUNT] = {
+        [SPRITE_ENEMY_TOP] = {ART_DIR "enemy_top.png", true},
+        [SPRITE_ENEMY_MID] = {ART_DIR "enemy_mid.png", true},
+        [SPRITE_ENEMY_LOW] = {ART_DIR "enemy_low.png", true},
+        [SPRITE_PLAYER] = {ART_DIR "player.png", true},
+        [SPRITE_BONUS] = {ART_DIR "bonus.png", true},
+        [SPRITE_SHOT] = {ART_DIR "shot.png", true},
+        [SPRITE_BOMB] = {ART_DIR "bomb.png", true},
+        [SPRITE_ARMOUR] = {ART_DIR "armour.png", true},
+        [SPRITE_LIFE] = {ART_DIR "life.png", true},
+        [SPRITE_BACKGROUND] = {ART_DIR "background.png", false},
+        [SPRITE_KEY_LEFT] = {KEY_DIR "key_left.png", false},
+        [SPRITE_KEY_RIGHT] = {KEY_DIR "key_right.png", false},
+        [SPRITE_KEY_UP] = {KEY_DIR "key_up.png", false},
+        [SPRITE_KEY_DOWN] = {KEY_DIR "key_down.png", false},
+        [SPRITE_KEY_SPACE] = {KEY_DIR "key_space.png", false},
     };
     /* On failure the caller's assets_destroy frees what did load. */
     for (int i = 0; i < SPRITE_COUNT; i++) {
-        if (!load_sprite(&assets->sprites[i], renderer, names[i])) {
+        if (!load_sprite(&assets->sprites[i], renderer, &files[i])) {
             return false;
         }
     }
@@ -68,9 +80,24 @@ bool assets_draw(const Assets *assets, SDL_Renderer *renderer, SpriteId id, int 
                  SDL_Color color)
 {
     const Sprite *sprite = &assets->sprites[id];
-    SDL_Rect target = {x, y, sprite->w, sprite->h};
+    SDL_FRect box = {(float)x, (float)y, (float)sprite->w, (float)sprite->h};
+    return assets_draw_box(assets, renderer, id, &box, color);
+}
+
+bool assets_draw_box(const Assets *assets, SDL_Renderer *renderer, SpriteId id,
+                     const SDL_FRect *box, SDL_Color color)
+{
+    const Sprite *sprite = &assets->sprites[id];
+    float scale_x = box->w / (float)sprite->w;
+    float scale_y = box->h / (float)sprite->h;
+    float scale = scale_x < scale_y ? scale_x : scale_y;
+    float w = (float)sprite->w * scale;
+    float h = (float)sprite->h * scale;
+    SDL_FRect target = {box->x + (box->w - w) / 2.0f, box->y + (box->h - h) / 2.0f, w, h};
+    /* White keeps the picture's own colours. */
     return SDL_SetTextureColorMod(sprite->texture, color.r, color.g, color.b) == 0 &&
-           SDL_RenderCopy(renderer, sprite->texture, NULL, &target) == 0;
+           SDL_SetTextureAlphaMod(sprite->texture, color.a) == 0 &&
+           SDL_RenderCopyF(renderer, sprite->texture, NULL, &target) == 0;
 }
 
 void text_destroy(Text *text)

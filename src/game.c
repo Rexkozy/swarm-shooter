@@ -5,6 +5,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "audio.h"
 #include "config.h"
 #include "ui.h"
 
@@ -12,6 +13,11 @@ static void set_state(Game *game, GameState state)
 {
     game->state = state;
     game->state_time = 0.0f;
+}
+
+static void emit(Game *game, SoundId sound)
+{
+    game->sounds |= 1u << sound;
 }
 
 static void release_keys(Game *game)
@@ -64,6 +70,8 @@ bool game_init(Game *game, bool smoke)
     game->difficulty = SETTING_DEFAULT;
     game->speed = SETTING_DEFAULT;
     game->start_lives = PLAYER_LIVES;
+    game->sounds = 0;
+    fx_init(&game->fx);
     /* Smoke runs must not touch the real scores. */
     const char *file = smoke ? SMOKE_SCORE_FILE : SCORE_FILE;
     if (!assets_path(game->score_path, sizeof game->score_path, file)) {
@@ -231,28 +239,76 @@ static void crush_shields(Game *game)
     }
 }
 
+/* Centre of a rectangle, for placing effects. */
+static void centre(const SDL_Rect *rect, float *x, float *y)
+{
+    *x = (float)rect->x + (float)rect->w / 2.0f;
+    *y = (float)rect->y + (float)rect->h / 2.0f;
+}
+
+static void enemy_hit_effects(Game *game, const SDL_Rect *shot, int points, int row)
+{
+    static const SDL_Color colors[3] = {
+        {ENEMY_TOP_COLOR, 255}, {ENEMY_MID_COLOR, 255}, {ENEMY_LOW_COLOR, 255}};
+    SDL_Color spark = {SPARK_COLOR, 255};
+    SDL_Color bonus = {BONUS_COLOR, 255};
+    float x, y;
+    centre(shot, &x, &y);
+    if (row < 0) {
+        fx_burst(&game->fx, x, y, 40, 70.0f, bonus);
+        emit(game, SOUND_BONUS);
+    } else if (points > 0) {
+        fx_burst(&game->fx, x, y, 22, 55.0f, colors[row < 2 ? row : 2]);
+        fx_burst(&game->fx, x, y, 6, 30.0f, spark);
+        emit(game, SOUND_ENEMY_DOWN);
+    } else {
+        fx_burst(&game->fx, x, y, 8, 35.0f, spark);
+        emit(game, SOUND_ARMOUR);
+    }
+}
+
+static void player_hit_effects(Game *game, const SDL_Rect *bomb)
+{
+    SDL_Color ship = {PLAYER_COLOR, 255};
+    SDL_Color flame = {FLAME_COLOR, 255};
+    float x, y;
+    centre(bomb, &x, &y);
+    fx_burst(&game->fx, x, PLAYER_Y, 50, 80.0f, ship);
+    fx_burst(&game->fx, x, PLAYER_Y, 30, 50.0f, flame);
+    fx_shake(&game->fx);
+    emit(game, SOUND_PLAYER_DOWN);
+}
+
 static void resolve_hits(Game *game)
 {
+    SDL_Color shield = {SHIELD_COLOR, 255};
+    SDL_Color ground = {GROUND_COLOR, 255};
+    float x, y;
     for (int i = 0; i < MAX_BULLETS; i++) {
         Bullet *bullet = &game->bullets.items[i];
         if (!bullet->active) {
             continue;
         }
         SDL_Rect rect = bullet_rect(bullet);
+        centre(&rect, &x, &y);
         if (hit_shields(game, &rect, bullet->vy > 0.0f)) {
             bullet->active = false;
+            fx_burst(&game->fx, x, y, 6, 30.0f, shield);
         } else if (bullet->vy < 0.0f) {
-            int points;
-            if (swarm_hit(&game->swarm, &rect, &points)) {
+            int points, row;
+            if (swarm_hit(&game->swarm, &rect, &points, &row)) {
                 bullet->active = false;
                 game->score += points;
+                enemy_hit_effects(game, &rect, points, row);
             }
         } else if (player_overlaps(&game->player, &rect)) {
             player_hit(&game->player);
+            player_hit_effects(game, &rect);
             bullets_clear(&game->bullets);
             return;
         } else if (hit_ground(game, &rect)) {
             bullet->active = false;
+            fx_burst(&game->fx, x, GROUND_Y, 5, 25.0f, ground);
         }
     }
 }
@@ -264,12 +320,16 @@ static void update_playing(Game *game, float dt)
     if (player_update(&game->player, dt, direction, game->key_fire)) {
         player_muzzle(&game->player, &x, &y);
         bullets_spawn(&game->bullets, x, y, -BULLET_SPEED);
+        emit(game, SOUND_SHOT);
     }
     if (player_is_down(&game->player)) {
         return; /* everything waits for the respawn */
     }
+    /* Engine exhaust under the middle of the ship. */
+    fx_flame(&game->fx, game->player.x + PLAYER_HULL_W / 2.0f, PLAYER_Y + PLAYER_HULL_H);
     if (swarm_update(&game->swarm, dt, &x, &y)) {
         bullets_spawn(&game->bullets, x, y, BOMB_SPEED);
+        emit(game, SOUND_BOMB);
     }
     bullets_update(&game->bullets, dt);
     resolve_hits(game);
@@ -277,11 +337,13 @@ static void update_playing(Game *game, float dt)
 
     bool landed = swarm_bottom(&game->swarm) >= PLAYER_Y - PLAYER_GUN_H;
     if (game->player.lives == 0 || landed) {
+        emit(game, SOUND_PLAYER_DOWN);
         end_game(game);
     } else if (game->swarm.alive == 0) {
         game->wave++;
         new_swarm(game);
         bullets_clear(&game->bullets);
+        emit(game, SOUND_WAVE);
     }
 }
 
@@ -290,15 +352,15 @@ void game_update(Game *game, float dt)
     switch (game->state) {
     case STATE_PLAYING:
         update_playing(game, dt);
-        game->state_time += dt;
         break;
     case STATE_MENU:
     case STATE_GAME_OVER:
-        game->state_time += dt;
         break;
     case STATE_QUIT:
-        break;
+        return;
     }
+    game->state_time += dt;
+    fx_update(&game->fx, dt);
 }
 
 static bool render_playing(const Game *game, SDL_Renderer *renderer, Assets *assets)
@@ -314,9 +376,22 @@ static bool render_playing(const Game *game, SDL_Renderer *renderer, Assets *ass
         ok = shield_render(&game->shields[i], renderer) && ok;
     }
     ok = swarm_render(&game->swarm, renderer, assets) && ok;
-    ok = bullets_render(&game->bullets, renderer) && ok;
+    ok = bullets_render(&game->bullets, renderer, assets) && ok;
     ok = player_render(&game->player, renderer, assets) && ok;
-    return ui_draw_hud(assets, renderer, game->score, game->player.lives, game->wave) && ok;
+    return fx_render_particles(&game->fx, renderer) && ok;
+}
+
+/* Draws the playing field moved by the screen shake. */
+static bool render_shaken(const Game *game, SDL_Renderer *renderer, Assets *assets)
+{
+    int dx, dy;
+    fx_shake_offset(&game->fx, &dx, &dy);
+    SDL_Rect view;
+    SDL_RenderGetViewport(renderer, &view);
+    SDL_Rect moved = {view.x + dx, view.y + dy, view.w, view.h};
+    bool ok = SDL_RenderSetViewport(renderer, &moved) == 0;
+    ok = render_playing(game, renderer, assets) && ok;
+    return SDL_RenderSetViewport(renderer, &view) == 0 && ok;
 }
 
 static bool render_menu(const Game *game, SDL_Renderer *renderer, Assets *assets)
@@ -333,25 +408,23 @@ static bool render_menu(const Game *game, SDL_Renderer *renderer, Assets *assets
 
 void game_render(const Game *game, SDL_Renderer *renderer, Assets *assets)
 {
-    int status = 0;
+    bool ok = SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255) == 0 &&
+              SDL_RenderClear(renderer) == 0;
+    ok = fx_render_background(&game->fx, renderer, assets) && ok;
     switch (game->state) {
     case STATE_PLAYING:
-        status = SDL_SetRenderDrawColor(renderer, PLAY_BG_R, PLAY_BG_G, PLAY_BG_B, 255);
+        ok = render_shaken(game, renderer, assets) && ok;
+        ok = ui_draw_hud(assets, renderer, game->score, game->player.lives, game->wave) && ok;
         break;
     case STATE_MENU:
-    case STATE_GAME_OVER:
-    case STATE_QUIT:
-        status = SDL_SetRenderDrawColor(renderer, MENU_BG_R, MENU_BG_G, MENU_BG_B, 255);
-        break;
-    }
-    bool ok = status == 0 && SDL_RenderClear(renderer) == 0;
-    if (game->state == STATE_PLAYING) {
-        ok = render_playing(game, renderer, assets) && ok;
-    } else if (game->state == STATE_MENU) {
         ok = render_menu(game, renderer, assets) && ok;
-    } else if (game->state == STATE_GAME_OVER) {
-        const char *name = game->entering_name ? game->name : NULL;
-        ok = ui_draw_game_over(assets, renderer, game->score, name) && ok;
+        break;
+    case STATE_GAME_OVER:
+        ok = ui_draw_game_over(assets, renderer, game->score,
+                               game->entering_name ? game->name : NULL) && ok;
+        break;
+    case STATE_QUIT:
+        break;
     }
     if (!ok) {
         fprintf(stderr, "game_render: %s\n", SDL_GetError());

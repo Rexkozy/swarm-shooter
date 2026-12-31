@@ -101,9 +101,10 @@ bool ui_draw_hud(Assets *assets, SDL_Renderer *renderer, int score, int lives, i
     ok = text_draw(assets, renderer, TEXT_HUD_WAVE, string, LOGICAL_W - 60, 4, plain) && ok;
     snprintf(string, sizeof string, "LIVES %d", lives);
     ok = text_draw(assets, renderer, TEXT_HUD_LIVES, string, 4, 190, plain) && ok;
-    SDL_Color ship = {PLAYER_COLOR, 255};
+    SDL_Color white = {255, 255, 255, 255};
     for (int i = 0; i < lives; i++) {
-        ok = assets_draw(assets, renderer, SPRITE_PLAYER, 68 + i * 15, 190, ship) && ok;
+        SDL_FRect box = {(float)(68 + i * 10), 190.0f, 8.0f, 7.0f};
+        ok = assets_draw_box(assets, renderer, SPRITE_LIFE, &box, white) && ok;
     }
     return ok;
 }

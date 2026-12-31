@@ -42,19 +42,18 @@ SDL_Rect bullet_rect(const Bullet *bullet)
     return rect;
 }
 
-bool bullets_render(const BulletPool *pool, SDL_Renderer *renderer)
+bool bullets_render(const BulletPool *pool, SDL_Renderer *renderer, const Assets *assets)
 {
+    SDL_Color white = {255, 255, 255, 255};
     bool ok = true;
     for (int i = 0; i < MAX_BULLETS; i++) {
         const Bullet *bullet = &pool->items[i];
         if (!bullet->active) {
             continue;
         }
-        SDL_Rect rect = bullet_rect(bullet);
-        int status = bullet->vy < 0.0f
-                         ? SDL_SetRenderDrawColor(renderer, BULLET_COLOR, 255)
-                         : SDL_SetRenderDrawColor(renderer, BOMB_COLOR, 255);
-        ok = status == 0 && SDL_RenderFillRect(renderer, &rect) == 0 && ok;
+        SDL_FRect box = {bullet->x, bullet->y, BULLET_W, BULLET_LEN};
+        SpriteId sprite = bullet->vy < 0.0f ? SPRITE_SHOT : SPRITE_BOMB;
+        ok = assets_draw_box(assets, renderer, sprite, &box, white) && ok;
     }
     return ok;
 }

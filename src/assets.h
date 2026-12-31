@@ -8,17 +8,17 @@
 
 #include "config.h"
 
-/* The two frames of an enemy must stay next to each other. */
 typedef enum {
-    SPRITE_TOP_0,
-    SPRITE_TOP_1,
-    SPRITE_MID_0,
-    SPRITE_MID_1,
-    SPRITE_LOW_0,
-    SPRITE_LOW_1,
-    SPRITE_EXPLOSION,
+    SPRITE_ENEMY_TOP,
+    SPRITE_ENEMY_MID,
+    SPRITE_ENEMY_LOW,
     SPRITE_PLAYER,
     SPRITE_BONUS,
+    SPRITE_SHOT,
+    SPRITE_BOMB,
+    SPRITE_ARMOUR,
+    SPRITE_LIFE,
+    SPRITE_BACKGROUND,
     SPRITE_KEY_LEFT,
     SPRITE_KEY_RIGHT,
     SPRITE_KEY_UP,
@@ -55,7 +55,7 @@ typedef struct {
 } Text;
 
 typedef struct {
-    SDL_Texture *texture; /* white, tinted when drawn */
+    SDL_Texture *texture;
     int w, h;
 } Sprite;
 
@@ -69,8 +69,12 @@ typedef struct {
 /* Path of a file next to the program. False if it does not fit. */
 bool assets_path(char *out, size_t size, const char *relative);
 bool assets_load(Assets *assets, SDL_Renderer *renderer);
+/* Draws at the picture's own size. */
 bool assets_draw(const Assets *assets, SDL_Renderer *renderer, SpriteId id, int x, int y,
                  SDL_Color color);
+/* Fits the picture into box, centred, keeping its proportions. */
+bool assets_draw_box(const Assets *assets, SDL_Renderer *renderer, SpriteId id,
+                     const SDL_FRect *box, SDL_Color color);
 void assets_destroy(Assets *assets);
 void text_destroy(Text *text);
 

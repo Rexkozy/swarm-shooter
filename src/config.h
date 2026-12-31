@@ -11,19 +11,12 @@
 #define TICK_SECONDS (1.0 / TICKS_PER_SECOND)
 #define MAX_FRAME_SECONDS 0.1 /* cap after a stall */
 
-/* Placeholder backgrounds */
-#define MENU_BG_R 0
-#define MENU_BG_G 0
-#define MENU_BG_B 0
-#define PLAY_BG_R 0
-#define PLAY_BG_G 24
-#define PLAY_BG_B 64
-
-#define PLAYER_HULL_W 12
+/* The ship is hit on two boxes: wings (hull) and nose (gun). */
+#define PLAYER_HULL_W 13
 #define PLAYER_HULL_H 5
-#define PLAYER_GUN_W 2
-#define PLAYER_GUN_H 3
-#define PLAYER_Y 176          /* top of the hull */
+#define PLAYER_GUN_W 5
+#define PLAYER_GUN_H 5
+#define PLAYER_Y 174          /* top of the hull */
 #define PLAYER_SPEED 110.0f   /* px/s */
 #define PLAYER_COOLDOWN 0.4f  /* s between shots */
 #define PLAYER_LIVES 3
@@ -31,23 +24,21 @@
 #define PLAYER_COLOR 90, 220, 255
 
 #define MAX_BULLETS 16 /* shots and bombs together */
-#define BULLET_W 1
-#define BULLET_LEN 4
+#define BULLET_W 2
+#define BULLET_LEN 7
 #define BULLET_SPEED 170.0f /* px/s */
-#define BULLET_COLOR 255, 200, 60
 #define BOMB_SPEED 90.0f /* px/s */
-#define BOMB_COLOR 255, 90, 90
 #define BOMB_MIN_GAP 0.6f /* s between bombs */
 #define BOMB_MAX_GAP 1.4f
 
 #define SWARM_ROWS 4
 #define SWARM_COLS 10
-#define ENEMY_BODY_W 10
-#define ENEMY_BODY_H 7
-#define SWARM_PITCH_X 16
-#define SWARM_PITCH_Y 12
+#define ENEMY_BODY_W 11
+#define ENEMY_BODY_H 10
+#define SWARM_PITCH_X 17
+#define SWARM_PITCH_Y 13
 #define SWARM_START_X 20
-#define SWARM_START_Y 28
+#define SWARM_START_Y 30
 #define SWARM_MARGIN 4       /* gap kept to the screen edge */
 #define SWARM_SPEED 18.0f    /* px/s, full swarm, wave 1 */
 #define SWARM_DROP 6         /* px down at each edge */
@@ -65,18 +56,19 @@
 #define MIN_LIVES 1
 #define MAX_LIVES 5
 #define ROW_POINTS {40, 25, 15, 15}
-#define ENEMY_TOP_COLOR 230, 90, 220
-#define ENEMY_MID_COLOR 255, 160, 60
-#define ENEMY_LOW_COLOR 150, 230, 90
-#define ENEMY_ARMOUR_COLOR 255, 255, 255
+/* Burst colours, matched to the sprites. */
+#define ENEMY_TOP_COLOR 225, 130, 60
+#define ENEMY_MID_COLOR 120, 205, 95
+#define ENEMY_LOW_COLOR 80, 160, 235
+#define ENEMY_BOB 0.7f       /* px the enemies float up and down */
+#define ENEMY_BOB_SPEED 3.0f /* rad/s */
+#define ARMOUR_1_COLOR 120, 220, 255 /* one extra hit left */
+#define ARMOUR_2_COLOR 255, 215, 110 /* two extra hits left */
+#define ARMOUR_ALPHA 190
 
-#define SWARM_FRAME_TIME 0.4f /* s per animation frame */
-#define EXPLOSION_TIME 0.12f  /* s a dead enemy's burst stays */
-#define PLAYER_BOOM_TIME 0.4f /* s the ship's burst stays */
-
-#define BONUS_W 12
-#define BONUS_BODY_H 5
-#define BONUS_Y 16
+#define BONUS_W 10
+#define BONUS_BODY_H 10
+#define BONUS_Y 15
 #define BONUS_SPEED 70.0f   /* px/s */
 #define BONUS_MIN_GAP 12.0f /* s between bonus ships */
 #define BONUS_MAX_GAP 20.0f
@@ -108,7 +100,25 @@
 #define SCORE_FILE "highscores.txt"
 #define SMOKE_SCORE_FILE "smoke_highscores.txt"
 
-#define SPRITE_DIR "assets/sprites/"
+#define STAR_COUNT 70
+#define STAR_MIN_SPEED 4.0f /* px/s */
+#define STAR_MAX_SPEED 22.0f
+#define BACKGROUND_TILE 64     /* px, one tile of the backdrop */
+#define BACKGROUND_SPEED 5.0f  /* px/s */
+#define MAX_PARTICLES 256
+#define PARTICLE_LIFE 0.55f    /* s, longest */
+#define PARTICLE_SIZE 1.2f     /* px, largest */
+#define SPARK_COLOR 255, 255, 255
+#define FLAME_COLOR 255, 170, 60
+#define FLAME_SPEED 45.0f      /* px/s */
+#define SHAKE_TIME 0.4f        /* s after the ship is hit */
+#define SHAKE_SIZE 3.0f        /* px at the start */
+
+#define SOUND_VOLUME 70      /* of 128 */
+#define SOUND_QUIET_VOLUME 28 /* enemy bombs */
+
+#define ART_DIR "assets/kenney/"  /* downloaded art and sounds */
+#define KEY_DIR "assets/sprites/" /* own key pictures */
 #define FONT_FILE "assets/PressStart2P-Regular.ttf"
 #define FONT_SIZE 8 /* px, the font's native grid */
 #define TEXT_COLOR 235, 235, 245

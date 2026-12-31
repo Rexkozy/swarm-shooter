@@ -13,9 +13,7 @@ typedef struct {
     float speed;   /* px/s while the swarm is full */
     int hp[SWARM_ROWS][SWARM_COLS];
     int alive;
-    float boom[SWARM_ROWS][SWARM_COLS]; /* s left of each burst */
-    int frame;         /* 0 or 1 */
-    float frame_timer; /* s until the frame flips */
+    float time; /* s, drives the floating motion */
     float bomb_timer; /* s until the next bomb */
     bool bonus_active;
     float bonus_x;
@@ -27,8 +25,9 @@ typedef struct {
 void swarm_init(Swarm *swarm, int wave, const int row_hp[SWARM_ROWS], float speed);
 /* Returns true when a bomb drops; its position is in x and y. */
 bool swarm_update(Swarm *swarm, float dt, float *x, float *y);
-/* Returns true when the shot hit something. points is 0 unless it died. */
-bool swarm_hit(Swarm *swarm, const SDL_Rect *shot, int *points);
+/* Returns true when the shot hit something. points is 0 unless it
+   died. row is the enemy's row, or -1 for the bonus ship. */
+bool swarm_hit(Swarm *swarm, const SDL_Rect *shot, int *points, int *row);
 /* Lowest pixel row of a live enemy, 0 for an empty swarm. */
 int swarm_bottom(const Swarm *swarm);
 /* Returns false for a dead enemy. */

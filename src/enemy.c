@@ -1,5 +1,6 @@
 #include "enemy.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 static float random_between(float low, float high)
@@ -31,12 +32,10 @@ void swarm_init(Swarm *swarm, int wave, const int row_hp[SWARM_ROWS], float spee
     for (int row = 0; row < SWARM_ROWS; row++) {
         for (int col = 0; col < SWARM_COLS; col++) {
             swarm->hp[row][col] = row_hp[row];
-            swarm->boom[row][col] = 0.0f;
         }
     }
     swarm->alive = SWARM_ROWS * SWARM_COLS;
-    swarm->frame = 0;
-    swarm->frame_timer = SWARM_FRAME_TIME;
+    swarm->time = 0.0f;
     swarm->bomb_timer = random_between(BOMB_MIN_GAP, BOMB_MAX_GAP);
     swarm->bonus_active = false;
     swarm->bonus_timer = random_between(BONUS_MIN_GAP, BONUS_MAX_GAP);
@@ -112,26 +111,10 @@ static void pick_bomber(const Swarm *swarm, float *x, float *y)
     *y = (float)(rect.y + ENEMY_BODY_H);
 }
 
-static void animate(Swarm *swarm, float dt)
-{
-    swarm->frame_timer -= dt;
-    if (swarm->frame_timer <= 0.0f) {
-        swarm->frame_timer = SWARM_FRAME_TIME;
-        swarm->frame ^= 1;
-    }
-    for (int row = 0; row < SWARM_ROWS; row++) {
-        for (int col = 0; col < SWARM_COLS; col++) {
-            if (swarm->boom[row][col] > 0.0f) {
-                swarm->boom[row][col] -= dt;
-            }
-        }
-    }
-}
-
 bool swarm_update(Swarm *swarm, float dt, float *x, float *y)
 {
     move_bonus(swarm, dt);
-    animate(swarm, dt);
+    swarm->time += dt;
     if (swarm->alive == 0) {
         return false;
     }
@@ -146,12 +129,13 @@ bool swarm_update(Swarm *swarm, float dt, float *x, float *y)
     return true;
 }
 
-bool swarm_hit(Swarm *swarm, const SDL_Rect *shot, int *points)
+bool swarm_hit(Swarm *swarm, const SDL_Rect *shot, int *points, int *row_hit)
 {
     static const int row_points[SWARM_ROWS] = ROW_POINTS;
     static const int bonus_points[] = BONUS_POINTS;
 
     *points = 0;
+    *row_hit = -1;
     if (swarm->bonus_active) {
         SDL_Rect rect = bonus_rect(swarm);
         if (SDL_HasIntersection(shot, &rect)) {
@@ -170,10 +154,10 @@ bool swarm_hit(Swarm *swarm, const SDL_Rect *shot, int *points)
             if (!SDL_HasIntersection(shot, &rect)) {
                 continue;
             }
+            *row_hit = row;
             swarm->hp[row][col]--;
             if (swarm->hp[row][col] == 0) {
                 swarm->alive--;
-                swarm->boom[row][col] = EXPLOSION_TIME;
                 *points = row_points[row];
             }
             return true;
@@ -207,41 +191,35 @@ int swarm_bottom(const Swarm *swarm)
 bool swarm_render(const Swarm *swarm, SDL_Renderer *renderer, const Assets *assets)
 {
     /* Rows 2 and below share the last kind. */
-    static const SDL_Color colors[3] = {
-        {ENEMY_TOP_COLOR, 255}, {ENEMY_MID_COLOR, 255}, {ENEMY_LOW_COLOR, 255}};
-    static const SpriteId sprites[3] = {SPRITE_TOP_0, SPRITE_MID_0, SPRITE_LOW_0};
+    static const SpriteId sprites[3] = {SPRITE_ENEMY_TOP, SPRITE_ENEMY_MID, SPRITE_ENEMY_LOW};
+    SDL_Color white = {255, 255, 255, 255};
+    SDL_Color armour_1 = {ARMOUR_1_COLOR, ARMOUR_ALPHA};
+    SDL_Color armour_2 = {ARMOUR_2_COLOR, ARMOUR_ALPHA};
 
     bool ok = true;
     for (int row = 0; row < SWARM_ROWS; row++) {
-        int kind = row < 2 ? row : 2;
         for (int col = 0; col < SWARM_COLS; col++) {
-            SDL_Rect rect = enemy_rect(swarm, row, col);
-            if (swarm->hp[row][col] > 0) {
-                ok = assets_draw(assets, renderer, sprites[kind] + swarm->frame, rect.x, rect.y,
-                                 colors[kind]) && ok;
-            } else if (swarm->boom[row][col] > 0.0f) {
-                ok = assets_draw(assets, renderer, SPRITE_EXPLOSION, rect.x, rect.y,
-                                 colors[kind]) && ok;
+            int hp = swarm->hp[row][col];
+            if (hp <= 0) {
+                continue;
             }
-        }
-    }
-    /* White core: more hits needed. A big core means two more. */
-    ok = SDL_SetRenderDrawColor(renderer, ENEMY_ARMOUR_COLOR, 255) == 0 && ok;
-    for (int row = 0; row < SWARM_ROWS; row++) {
-        for (int col = 0; col < SWARM_COLS; col++) {
-            if (swarm->hp[row][col] > 1) {
-                SDL_Rect rect = enemy_rect(swarm, row, col);
-                int inset = swarm->hp[row][col] > 2 ? 1 : 2;
-                SDL_Rect core = {rect.x + inset + 1, rect.y + inset, rect.w - 2 * inset - 2,
-                                 rect.h - 2 * inset};
-                ok = SDL_RenderFillRect(renderer, &core) == 0 && ok;
+            /* Each column floats a little out of step: a wave. */
+            float bob = sinf(swarm->time * ENEMY_BOB_SPEED + (float)col * 0.7f) * ENEMY_BOB;
+            SDL_FRect box = {swarm->x + (float)(col * SWARM_PITCH_X),
+                             swarm->y + (float)(row * SWARM_PITCH_Y) + bob, ENEMY_BODY_W,
+                             ENEMY_BODY_H};
+            ok = assets_draw_box(assets, renderer, sprites[row < 2 ? row : 2], &box, white) && ok;
+            if (hp > 1) {
+                /* A bubble shows extra lives: gold for two, blue for one. */
+                SDL_FRect bubble = {box.x - 1.5f, box.y - 1.5f, box.w + 3.0f, box.h + 3.0f};
+                ok = assets_draw_box(assets, renderer, SPRITE_ARMOUR, &bubble,
+                                     hp > 2 ? armour_2 : armour_1) && ok;
             }
         }
     }
     if (swarm->bonus_active) {
-        SDL_Rect rect = bonus_rect(swarm);
-        SDL_Color color = {BONUS_COLOR, 255};
-        ok = assets_draw(assets, renderer, SPRITE_BONUS, rect.x, rect.y, color) && ok;
+        SDL_FRect box = {swarm->bonus_x, BONUS_Y, BONUS_W, BONUS_BODY_H};
+        ok = assets_draw_box(assets, renderer, SPRITE_BONUS, &box, white) && ok;
     }
     return ok;
 }

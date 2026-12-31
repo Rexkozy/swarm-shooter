@@ -1,18 +1,18 @@
-# Swarm Shooter (C + SDL2)
+# Space Invaders (C + SDL2)
 
 A fixed-screen arcade shooter written in C11 with SDL2.
 
 ## Features
 
 - 992x800 window, drawn on a 248x200 logical canvas with sharp pixel scaling
-- State machine: menu (black background) and playing (dark blue background)
+- State machine: menu, playing and game over
 - Fixed 60 ticks per second game loop
 - Player ship that moves left and right and stops at both screen edges
 - Shots with a 0.4 s cooldown: holding Space fires at that rate, not every frame
 - Ground line under the ship
 - Swarm of 4 rows of 10 enemies that glides as one body, and at a screen edge turns around
   and drops lower. It speeds up as it shrinks, and walks further once its outer columns are gone
-- Enemies have lives: the top row (white core) needs two hits, the others one
+- Enemies have lives: on Normal the top row needs two hits, the others one
 - Bombs fall from the lowest enemy of a random column. A hit costs a life, then a 1.5 s pause
 - Points: 15 for the two lower rows, 25 for the second row, 40 for the top row
 - A bonus ship crosses the top now and then for 60, 120 or 180 points
@@ -26,9 +26,15 @@ A fixed-screen arcade shooter written in C11 with SDL2.
 - Settings: difficulty (enemy lives: Easy 1 everywhere, Normal 2 in the top row, Hard 3 in the
   top row and 2 elsewhere), enemy speed (Slow, Normal, Fast) and starting lives (1 to 5)
 - Score, wave and lives on screen during play, with one ship icon per life
-- Pixel-art sprites loaded from PNG files with SDL2_image: three enemy kinds with two animation
-  frames each, the ship, the bonus ship, a burst when an enemy or the ship is destroyed, and
-  key pictures in the menu
+- Ship, enemy, laser and backdrop pictures loaded from PNG files with SDL2_image. They are
+  detailed pictures drawn smaller than their files, so they stay sharp at the window's size
+- Enemies float up and down in a wave. A bubble around an enemy shows extra lives: gold for two
+  more hits, blue for one more
+- Effects drawn in code: a scrolling backdrop with a moving star field, particle bursts when
+  something is hit or destroyed, an engine flame under the ship, and a screen shake when the
+  ship is hit
+- Sound effects with SDL2_mixer for shots, bombs, armour hits, kills, the bonus ship, a cleared
+  wave and losing the ship. Without an audio device the game runs silently
 - Game over screen with the final score. A score that reaches the top 10 asks for a name of up
   to 7 letters and digits; an empty name is stored as `PLAYER`
 - High scores are saved in `highscores.txt` next to the program, one `score name` per line. A
@@ -50,10 +56,10 @@ Closing the window quits from any state.
 
 ## Dependencies
 
-C11 compiler, CMake 3.16+, SDL2, SDL2_image, SDL2_ttf. On Ubuntu, Debian or WSL:
+C11 compiler, CMake 3.16+, SDL2 (2.0.12 or newer), SDL2_image, SDL2_ttf, SDL2_mixer. On Ubuntu, Debian or WSL:
 
 ```sh
-sudo apt install build-essential cmake pkg-config libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev
+sudo apt install build-essential cmake pkg-config libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsdl2-mixer-dev
 ```
 
 ## Build and run
@@ -91,15 +97,15 @@ valgrind --leak-check=full ./build-debug/swarm_shooter
 - `src/highscore.c`, `src/highscore.h`: load, insert and save the score table. Plain C file
   I/O with no SDL. Saving writes a temporary file first and renames it, so a failed write
   cannot destroy the old scores
-- `src/assets.c`, `src/assets.h`: loads the sprites and the font and owns them, together with
-  every text texture. Sprites are white and are tinted when drawn, so all colours stay in
-  `config.h`
-- `tools/make_sprites.py`: draws the sprite PNGs from text patterns. Only needed to change the
-  art: `python3 tools/make_sprites.py assets/sprites`
-- `src/ui.c`, `src/ui.h`: menu, HUD and game over text. `text_draw` is the only function that
-  renders text, and it keeps the texture until the string changes
-- `src/enemy.c`, `src/enemy.h`: the swarm (one shared position plus a grid of lives), who drops
-  the next bomb, and the bonus ship
+- `src/assets.c`, `src/assets.h`: loads the pictures and the font and owns them, together
+  with every text texture
+- `src/audio.c`, `src/audio.h`: opens the audio device, loads the sounds and owns them. The
+  game only sets one bit per sound in `Game.sounds` during update; `main` hands those bits to
+  `audio_play` once a frame, so the game rules never call the sound library
+- `src/fx.c`, `src/fx.h`: star field, particles and screen shake in fixed arrays. Decoration
+  only: nothing in it affects the rules
+- `tools/make_sprites.py`: draws the key pictures of the menu from text patterns. Only needed
+  to change them: `python3 tools/make_sprites.py assets/sprites`
 
 The ship, the projectiles and the swarm do not know about each other or about `Game`. `game.c`
 asks the ship and the swarm whether they fired, puts the projectile into the pool, and checks
@@ -110,5 +116,8 @@ so the game starts from any working directory.
 
 ## Credits
 
+- Ships, enemies, lasers, bubble, backdrop and all sound effects: "Space Shooter Redux" by
+  Kenney (www.kenney.nl), public domain (CC0), licence in `assets/kenney/license.txt`.
+  Downloaded from https://opengameart.org/content/space-shooter-redux
 - Font: Press Start 2P, SIL Open Font License (`assets/OFL.txt`)
-- Sprites: drawn for this project by `tools/make_sprites.py`, nothing downloaded
+- Key pictures in the menu: drawn for this project by `tools/make_sprites.py`

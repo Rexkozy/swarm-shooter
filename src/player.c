@@ -80,13 +80,11 @@ bool player_overlaps(const Player *player, const SDL_Rect *rect)
 
 bool player_render(const Player *player, SDL_Renderer *renderer, const Assets *assets)
 {
-    SDL_Color color = {PLAYER_COLOR, 255};
-    int x = hull_x(player);
-    if (!player_is_down(player)) {
-        return assets_draw(assets, renderer, SPRITE_PLAYER, x, PLAYER_Y - PLAYER_GUN_H, color);
+    if (player_is_down(player)) {
+        return true;
     }
-    if (player->respawn > PLAYER_RESPAWN - PLAYER_BOOM_TIME) {
-        return assets_draw(assets, renderer, SPRITE_EXPLOSION, x + 1, PLAYER_Y - 2, color);
-    }
-    return true;
+    SDL_Color white = {255, 255, 255, 255};
+    SDL_FRect box = {player->x, PLAYER_Y - PLAYER_GUN_H, PLAYER_HULL_W,
+                     PLAYER_HULL_H + PLAYER_GUN_H};
+    return assets_draw_box(assets, renderer, SPRITE_PLAYER, &box, white);
 }

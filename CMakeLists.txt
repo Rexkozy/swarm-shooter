@@ -16,9 +16,16 @@ find_package(SDL2 REQUIRED)
 # CMake config files, so fall back to pkg-config for those two.
 find_package(SDL2_image QUIET)
 find_package(SDL2_ttf QUIET)
+find_package(SDL2_mixer QUIET)
 
-if(NOT TARGET SDL2_image::SDL2_image OR NOT TARGET SDL2_ttf::SDL2_ttf)
+if(NOT TARGET SDL2_image::SDL2_image OR NOT TARGET SDL2_ttf::SDL2_ttf
+   OR NOT TARGET SDL2_mixer::SDL2_mixer)
   find_package(PkgConfig REQUIRED)
+endif()
+if(NOT TARGET SDL2_mixer::SDL2_mixer)
+  pkg_check_modules(SDL2_MIXER REQUIRED IMPORTED_TARGET SDL2_mixer)
+  add_library(SDL2_mixer::SDL2_mixer INTERFACE IMPORTED)
+  target_link_libraries(SDL2_mixer::SDL2_mixer INTERFACE PkgConfig::SDL2_MIXER)
 endif()
 if(NOT TARGET SDL2_image::SDL2_image)
   pkg_check_modules(SDL2_IMAGE REQUIRED IMPORTED_TARGET SDL2_image)
@@ -41,6 +48,8 @@ add_executable(swarm_shooter
   src/shield.c
   src/highscore.c
   src/assets.c
+  src/audio.c
+  src/fx.c
   src/ui.c
 )
 
@@ -53,7 +62,7 @@ else()
   target_link_libraries(swarm_shooter PRIVATE ${SDL2_LIBRARIES})
 endif()
 target_link_libraries(swarm_shooter PRIVATE
-  SDL2_image::SDL2_image SDL2_ttf::SDL2_ttf m)
+  SDL2_image::SDL2_image SDL2_ttf::SDL2_ttf SDL2_mixer::SDL2_mixer m)
 
 if(ENABLE_ASAN)
   target_compile_options(swarm_shooter PRIVATE
